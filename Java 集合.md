@@ -81,3 +81,55 @@ ConcurrentHashMap 取消了 Segment 分段锁，采用 Node + CAS + synchronized
 
 Java 8 中锁粒度更细，更新非空桶时通常使用 synchronized 锁定桶的首节点，不同桶上的更新通常可以并行执行，读取操作
 也不会使用这些桶锁
+
+### ✔️JDK 1.7 和 JDK 1.8 的 ConcurrentHashMap 实现有什么不同
+
+线程安全：JDK1.7 采用 Segment 分段锁来保证安全，Segment 是继承自 ReentrantLock。JDK 1.8 放弃了 Segment 分段锁的设计，采用 Node + CAS + synchronized 保证线程安全，锁粒度更细，synchronized 只锁定当前链表或红黑二叉树的首节点
+
+Hash 碰撞解决办法：JDK 1.7 采用拉链法，JDK 1.8 采用拉链法结合红黑树（链表长度超过一定阈值时，将链表转换为红黑树）
+
+并发度：JDK 1.7 并发更新主要受 Segment 数量限制，默认是 16。JDK 1.8 不再使用固定数量的 Segment，不同桶上的更新通常可以并行执行
+
+### ✔️ConcurrentHashMap 能保证复合操作的原子性吗
+
+ConcurrentHashMap 是线程安全的，意味着它可以保证多个线程同时对它进行读写操作时，不会出现数据不一致的情况，也不会出现 JDK1.7 之前 HashMap 多线程操作导致死循环的问题。但是着并不意味着它可以保证所有的复合操作都是原子性的
+
+复合操作是指由多个基本操作(如 put、get、remove、containsKey 等)组成的操作，例如先判断某个键是否存在 containsKey(key)，然后根据结果进行插入或更新 put(key, value)。这种操作在执行过程中可能会被其他线程打断，导致结果不符合预期。
+
+例如，有两个线程 A 和 B 同时对 ConcurrentHashMap 进行复合操作，如下：
+
+```java
+// 线程 A
+if (!map.containsKey(key)) {
+map.put(key, value);
+}
+// 线程 B
+if (!map.containsKey(key)) {
+map.put(key, anotherValue);
+}
+```
+
+如果线程 A 和 B 的执行顺序是这样：
+
+线程 A 判断 map 中不存在 key
+
+线程 B 判断 map 中不存在 key
+
+线程 B 将 (key, anotherValue) 插入 map
+
+线程 A 将 (key, value) 插入 map
+
+那么最终的结果是 (key, value)，而不是预期的 (key, anotherValue)。这就是复合操作的非原子性导致的问题。
+
+### ✔️如何保证 ConcurrentHashMap 复合操作的原子性
+
+ConcurrentHashMap 提供了一些原子性的复合操作，如 putIfAbsent、compute、computeIfAbsent、computeIfPresent、merge 等。这些函数都可以接受一个函数作为参数，根据给定的 key 和 value 来计算一个新的 value，并将其更新到 map 中
+
+比如 
+
+```java
+map.computeIfAbsent(key, k -> value);
+map.computeIfAbsent(key, k -> anotherValue);
+```
+
+不建议为保持复合操作的原子性加锁，违背了使用 ConcurrentHashMap 的初衷
