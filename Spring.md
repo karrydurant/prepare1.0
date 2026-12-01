@@ -86,3 +86,67 @@ AfterThrowing（异常通知）：目标对象的方法运行中抛出/触发异
 如果方法调用成功无异常，则会有返回值；如果方法抛出了异常，则不会有返回值。
 
 Around（环绕通知）：编程式控制目标对象的方法调用。环绕通知是所有通知类型中可操作范围最大的一种，因为它可以直接拿到目标对象，以及要执行的方法
+
+## Spring 的循环依赖
+
+### Spring 循环依赖了解吗，怎么解决
+
+循环依赖是指 Bean 对象循环引用，是两个或多个 Bean 之间相互持有对方的引用，例如 CircularDependencyA → CircularDependencyB → CircularDependencyA
+
+```java
+@Component
+public class CircularDependencyA {
+    @Autowired
+    private CircularDependencyB circB;
+}
+
+@Component
+public class CircularDependencyB {
+    @Autowired
+    private CircularDependencyA circA;
+}
+```
+
+单个对象的自我依赖也会出现循环依赖，但这种概率极低，属于是代码编写错误。
+
+```java
+@Component
+public class CircularDependencyA {
+    @Autowired
+    private CircularDependencyA circA;
+}
+```
+
+Spring 框架可以通过三级缓存解决部分单例 Bean 的 Setter/字段注入循环依赖。构造器循环依赖、原型 Bean 循环依赖等场景不能依靠该机制解决。
+
+Spring 中的三级缓存其实就是三个 Map
+
+```java
+// 一级缓存
+/** Cache of singleton objects: bean name to bean instance. */
+private final Map<String, Object> singletonObjects = new ConcurrentHashMap<>(256);
+
+// 二级缓存
+/** Cache of early singleton objects: bean name to bean instance. */
+private final Map<String, Object> earlySingletonObjects = new HashMap<>(16);
+
+// 三级缓存
+/** Cache of singleton factories: bean name to ObjectFactory. */
+private final Map<String, ObjectFactory<?>> singletonFactories = new HashMap<>(16);
+```
+
+一级缓存：存放最终形态的 Bean（已经实例化、属性填充、初始化），单例池，为"Spring 的单例属性" 而生。一般情况获取 Bean 都是从这里获取，但是并不是所有的 Bean 都在单例池里面，例如原型 Bean 就不在里面。
+
+二级缓存：存放过渡 Bean（半成品，尚未属性填充），也就是三级缓存中 ObjectFactory 产生的对象，与三级缓存配合使用，避免在 AOP 场景下多次调用 ObjectFactory#getObject() 而重复生成新的代理对象
+
+三级缓存：存放ObjectFactory，ObjectFactory 的 getObject() 方法可以生成原始 Bean 对象或者代理对象（如果 Bean 被 AOP 切面代理），三级缓存只会对单例 Bean 生效
+
+Spring 创建 Bean 的流程：
+
+先去一级缓存 singletonObjects 中获取，存在就返回
+
+如果不存在或者对象正在创建中，于是去二级缓存 earlySingletonObjects 中获取
+
+如果还没有获取到，就去三级缓存 singletonFactories 中获取，通过执行 ObjectFacotry 的 getObject() 就可以获取该对象，获取成功之后，从三级缓存移除，并将该对象加入到二级缓存中。
+
+Spring在创建 Bean 的时候，如果允许循环依赖的话，Spring 就会将刚刚实例化完成，但是属性还没有初始化完的 Bean 对象给提前暴露出去
