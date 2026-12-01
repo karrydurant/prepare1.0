@@ -257,9 +257,11 @@ equals 方法存在两种使用情况：
 String 中的  equals 方法就是被重写过的，Object 的 equals 方法判断两个引用是否指向同一个对象，而 String 的 
 equals 方法比较的是字符串的值。
 
-### hashCode() 有什么用
+### ✔️hashCode() 有什么用
 
-hashCode() 的作用是获取哈希码。哈希码的作用是确定该对象在哈希表中的索引位置
+hashCode() 的作用是获取哈希码（int 整数），也称为散列码。这个哈希码的作用是确定该对象在哈希表中的索引位置。
+
+hashCode() 定义在 JDK 的 Object 类中，这就意味着 Java 中的任何类都包含有 hashCode() 函数。另外需要注意的是：Object 的 hashCode() 方法是本地方法，也就是用 C 语言或 C++ 实现的。
 
 ### ✔️为什么重写 equals() 时必须重写 hashCode() 方法
 
