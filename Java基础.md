@@ -169,6 +169,20 @@ POP 和 OOP 的性能差异主要取决于它们的运行机制，而不仅仅�
 default（默认） 方法和 static（静态）方法。 自 Java 9 起，接口可以包含 private 方法。抽象类可以包含抽象方法
 和非抽象方法。抽象方法没有方法体，必须在子类中实现。非抽象方法有具体实现，可以直接在抽象类中使用或在子类中重写。
 
+Java 8 为接口引入了 default 方法和 static 方法，Java 9 又允许接口声明 private 方法。这些方法让接口的使用更加灵活。
+
+Java 8 引入的 default 方法用于提供接口方法的默认实现，可以在实现类中被覆盖。这样就可以在不修改实现类的情况下向现有接口添加新功能，从而增强接口的扩展性和向后兼容性。
+
+```java
+public interface MyInterface {
+    default void defaultMethod() {
+        System.out.println("This is a default method.");
+    }
+}
+```
+
+
+
 ### ✔️深拷贝和浅拷贝区别了解吗？什么是引用拷贝？
 
 引用拷贝：两个引用指向同一对象
