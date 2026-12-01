@@ -304,7 +304,17 @@ StringBuilder 没有同步开销（非线程安全），在单线程场景下通
 
 多线程下，使用字符串缓冲区处理大量数据：适用 StringBuffer
 
-### ✖️String 为什么是不可变的
+### ✔️String 为什么是不可变的
+
+String 不可变并不是因为 final 直接锁住了数组里面的元素。final 修饰 value 数组，仅仅代表这个数组引用不能指向别的数组，数组内部的元素本身是可以修改的。
+
+真正保证不可变有 3 点：
+
+存储字符的 value 数组是 private 的，外部无法拿到这个数组引用
+
+String 没有对外提供任何可以修改内部字符序列的方法，像 replace、substring、concat 等方法，都不会修改原对象，而是返回新的 String
+
+String 类本身被 final 修饰，不能被继承，避免子类重写方法、破坏封装，打破不可变的特性
 
 ### ✔️字符串拼接用 "+" 还是 StringBuilder
 
