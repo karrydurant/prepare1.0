@@ -53,6 +53,24 @@ LinkedList 采用链表存储，所以在头尾插入或者删除元素不受元
 
 内存空间占用：ArrayList 的空间浪费主要体现在在 list 列表的结尾会预留一定的容量空间，而 LinkedList 的空间花费则体现在它的每一个元素都需要消耗比 ArrayList 更多的空间（因为要存放直接后继和直接前驱以及数据）
 
+### 介绍一下 ArrayList 的扩容机制
+
+默认初始容量大小：`DEFAULT_CAPACITY = 10`
+
+以无参数构造方法创建 ArrayList 时，实际上初始化赋值的是一个空数组。当真正对数组进行添加元素操作时，才真正分配容量。即向数组中添加第一个元素时，数组容量扩为 10
+
+add 方法（将指定的元素追加到此列表的末尾）：
+
+ 加元素之前，先调用 ensureCapacityInternal 方法
+
+add 添加元素流程：
+
+add(E e) ——> 先调用 ensureCapacityInternal(size+1)，判断是否需要扩容
+
+grow() 扩容方法：
+
+正常扩容，变为原来的 1.5 倍，如果1.5 倍依然不够放下本次需要的元素，新容量直接取 minCapacity，数组不能无限大：MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8，避免 OOM 和虚拟机限制
+
 ## Map
 
 ### ✔️HashMap 和 Hashtable 的区别
