@@ -6,12 +6,19 @@
 
 面向对象（继承、封装、多态）；支持多线程；可靠性（具备异常处理和自动内存管理机制）
 
-### Java SE vs Java EE
+### ✔️Java SE vs Java EE
 
-Java SE：
+Java SE：Java 的基础核心，包含：JVM、基础语法、基础核心类库（集合、IO、多线程、网络、基础工具类等）
+
+Java EE：基于 Java SE 之上的一套企业开发规范，它不是一套新语言，只是一堆接口/标准：Servlet、JSP、JPA、JMS 等
 
 ### JVM vs JDK vs JRE
 
+JVM：Java 虚拟机，是运行 Java 字节码的虚拟机。JVM 有针对不同系统的特定实现（Windows，Linux，macOS），目的是使用相同的字节码，它们都会给出相同的结果。字节码和不同系统的 JVM 实现是 Java 语言 "一次编译，随处运行" 的关键所在
+
+JDK：JDK 是一个功能齐全的 Java 开发工具包，供开发者使用，用于创建和编译 Java 程序。它包含了 JRE，以及编译器 javac 和其他工具，如 javadoc（文档生成器）、jdb（调试器）、jconsole（监控工具）、javap（反编译工具）等。
+
+JRE：是运行已编译 Java 程序所需的环境，主要包含 JVM、Java 基础类库
 
 ## 基本数据类型
 
