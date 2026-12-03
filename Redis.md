@@ -81,6 +81,42 @@ Redisson 中的分布式锁自带自动续期机制，使用起来非常简单�
 
 除了上面提到的之外，还有一些其他的比如 Bloom filter（布隆过滤器）、Bitfield（位域）
 
+### ✔️String
+
+String 是一种二进制安全的数据类型，可以用来存储任何类型的数据比如字符串、整数、浮点数、图片（图片的 base64 编码或者解码或者图片的路径）、序列化后的对象。
+
+常用命令：
+
+SET key value：设置指定 key 的值
+
+SETNX key value：只有在 key 不存在时设置 key 的值
+
+GET key：获取指定 key 的值
+
+MSET key1 value1 key2 value2 ......：设置一个或多个指定 key 的值
+
+MGET key1 key2 ...：获取一个或多个指定 key 的值
+
+STRLEN key：返回 key 所储存的字符串值的长度
+
+INCR key：将 key 中储存的数字值增一
+
+DECR key：将 key 中储存的数字值减一
+
+EXISTS key：判断指定 key 是否存在
+
+DEL key（通用）：删除指定的 key
+
+EXPIRE key seconds（通用）：给指定 key 设置过期时间
+
+应用场景：
+
+需要存储常规数据：比如缓存 Session、Token、图片地址、序列化后的对象
+
+需要计数的场景：用户单位时间的请求数（简单限流可以用到）、页面单位时间的访问数
+
+分布式锁：利用 SETNX key value 命令可以实现一个最简易的分布式锁
+
 ## Redis 生产问题
 
 ### 缓存穿透
