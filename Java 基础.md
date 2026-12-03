@@ -12,13 +12,21 @@ Java SE：Java 的基础核心，包含：JVM、基础语法、基础核心类�
 
 Java EE：基于 Java SE 之上的一套企业开发规范，它不是一套新语言，只是一堆接口/标准：Servlet、JSP、JPA、JMS 等
 
-### JVM vs JDK vs JRE
+### ✔️JVM vs JDK vs JRE
 
 JVM：Java 虚拟机，是运行 Java 字节码的虚拟机。JVM 有针对不同系统的特定实现（Windows，Linux，macOS），目的是使用相同的字节码，它们都会给出相同的结果。字节码和不同系统的 JVM 实现是 Java 语言 "一次编译，随处运行" 的关键所在
 
 JDK：JDK 是一个功能齐全的 Java 开发工具包，供开发者使用，用于创建和编译 Java 程序。它包含了 JRE，以及编译器 javac 和其他工具，如 javadoc（文档生成器）、jdb（调试器）、jconsole（监控工具）、javap（反编译工具）等。
 
 JRE：是运行已编译 Java 程序所需的环境，主要包含 JVM、Java 基础类库
+
+### 什么是字节码？采用字节码的好处是什么
+
+在 Java 中，JVM 可以理解的代码就叫做字节码（即扩展名为 .class 的文件），它不面向任何特定的处理器，只面向虚拟机。Java 语言通过字节码的方式，在一定程度上解决了传统解释型语言执行效率低的问题，同时又保留了解释型语言可移植的特点。所以， Java 程序运行时相对来说还是高效的，而且，由于字节码并不针对一种特定的机器，因此，Java 程序无须重新编译便可在多种不同操作系统的计算机上运行。
+
+<img width="756" height="294" alt="java-code-to-machine-code" src="https://github.com/user-attachments/assets/282b8822-f055-4a62-ad44-87100d799202" />
+
+.class->机器码 这一步，以 HotSpot 为例，JVM 加载字节码后可以先解释执行，并识别经常调用的方法和代码块（热点代码），再由 JIT 编译器将热点字节码编译为机器码。在当前 JVM 进程后续执行这些代码时，可以直接使用已编译的机器码。这也是为什么说 Java 是编译与解释共存的语言。
 
 ## 基本数据类型
 
