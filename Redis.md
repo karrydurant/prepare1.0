@@ -117,6 +117,127 @@ EXPIRE key seconds（通用）：给指定 key 设置过期时间
 
 分布式锁：利用 SETNX key value 命令可以实现一个最简易的分布式锁
 
+### ✔️List
+
+Redis 中的 List 其实就是链表数据结构的实现。Redis 的 List 的实现为一个双向链表，即可以支持反向查找和遍历，更方便操作，不过带来了部分额外的内存开销。
+
+常用命令：
+
+RPUSH key value1 value2 ...：在指定列表的尾部（右边）添加一个或多个元素
+
+LPUSH key value1 value2 ...：在指定列表的头部（左边）添加一个或多个元素
+
+LSET key index value：将指定列表索引 index 位置的值设置为 value
+
+LPOP key：移除并获取指定列表的第一个元素(最左边)
+
+RPOP key：移除并获取指定列表的最后一个元素(最右边)
+
+LLEN key：获取列表元素数量
+
+LRANGE key start end：获取列表 start 和 end 之间 的元素
+
+应用场景：
+
+信息流展示：比如最新文章、动态
+
+消息队列：List 可以用来做消息队列，只是功能过于简单且存在很多缺陷
+
+### ✔️Hash
+
+Redis 中的 Hash 是一个 String 类型的 field-value（键值对）的映射表，特别适合用于存储对象，后续操作的时候，你可以直接修改这个对象中的某些字段的值。
+
+常用命令：
+
+HSET key field value：设置指定哈希表中指定字段的值
+
+HSETNX key field value：只有指定字段不存在时设置指定字段的值
+
+HMSET key field1 value1 field2 value2 ...：同时将一个或多个 field-value (域-值)对设置到指定哈希表中
+
+HGET key field：获取指定哈希表中指定字段的值
+
+HMGET key field1 field2 ...：获取指定哈希表中一个或者多个指定字段的值
+
+HGETALL key：获取指定哈希表中所有的键值对
+
+HEXISTS key field：查看指定哈希表中指定的字段是否存在
+
+HDEL key field1 field2 ...：删除一个或多个哈希表字段
+
+HLEN key：获取指定哈希表中字段的数量
+
+HINCRBY key field increment：对指定哈希中的指定字段做运算操作（正数为加，负数为减）
+
+应用场景：
+
+对象数据存储：比如用户信息、商品信息、文章信息、购物车信息
+
+模拟对象数据存储：
+
+```bash
+HMSET userInfoKey name "guide" description "dev" age 24
+OK
+HEXISTS userInfoKey name # 查看 key 对应的 value中指定的字段是否存在。
+(integer) 1
+HGET userInfoKey name # 获取存储在哈希表中指定字段的值。
+"guide"
+HGET userInfoKey age
+"24"
+HGETALL userInfoKey # 获取在哈希表中指定 key 的所有字段和值
+1) "name"
+2) "guide"
+3) "description"
+4) "dev"
+5) "age"
+6) "24"
+HSET userInfoKey name "GuideGeGe"
+HGET userInfoKey name
+"GuideGeGe"
+HINCRBY userInfoKey age 2
+(integer) 26
+```
+
+### Set
+
+Redis 中的 Set 类型是一种无序集合，集合中的元素没有先后顺序但都唯一，有点类似于 Java 中的 HashSet。当你需要存储一个列表数据，又不希望出现重复数据时，Set 是一个很好的选择，并且 Set 提供了判断某个元素是否在一个 Set 集合内的重要接口，这个也是 List 所不能提供的 
+
+可以基于 Set 轻易实现交集、并集、差集的操作，比如你可以将一个用户所有的关注人存在一个集合中，将其所有粉丝存在一个集合。这样的话，Set 可以非常方便的实现如共同关注、共同粉丝、共同喜好等功能。这个过程也就是求交集的过程。
+
+常用命令：
+
+SADD key member1 member2 ...：向指定集合添加一个或多个元素
+
+SMEMBERS key：获取指定集合中的所有元素
+
+SCARD key：获取指定集合的元素数量
+
+SISMEMBER key member：判断指定元素是否在指定集合中
+
+SINTER key1 key2 ...：获取给定所有集合的交集
+
+SINTERSTORE destination key1 key2 ...：将给定所有集合的交集存储在 destination 中
+
+SUNION key1 key2 ...：获取给定所有集合的并集
+
+SUNIONSTORE destination key1 key2 ...：将给定所有集合的并集存储在 destination 中
+
+SDIFF key1 key2 ...：获取给定所有集合的差集
+
+SDIFFSTORE destination key1 key2 ...：将给定所有集合的差集存储在 destination 中
+
+SPOP key count：随机移除并获取指定集合中一个或多个元素
+
+SRANDMEMBER key count：随机获取指定集合中指定数量的元素
+
+应用场景：
+
+需要存放的数据不能重复：网站 UV 统计（还是 HyperLogLog 更适合一点）、文章点赞、动态点赞
+
+需要获取多个数据源交集、并集和差集：共同好友(交集)、共同粉丝(交集)、共同关注(交集)、好友推荐（差集）、音乐推荐（差集）、订阅号推荐（差集+交集）
+
+随机获取数据源中的元素：抽奖系统、随机点名
+
 ## Redis 生产问题
 
 ### 缓存穿透
