@@ -52,6 +52,75 @@ TERMINATED：终止状态，表示该线程已经运行完毕
 
 上下文切换是现代操作系统的基本功能，因其每次需要保存信息恢复信息，这将会占用 CPU、内存等系统资源进行处理，也就意味着效率会有一定损耗，如果频繁上下文切换就会造成整体效率低下。
 
+## 死锁
+
+### ✔️什么是线程死锁
+
+多个线程同时被阻塞，它们中的一个或是全部都在等待某个资源被释放，由于线程被无限期地阻塞，因此程序不能正常终止
+
+```java
+public class DeadLockDemo {
+    // 两个锁对象
+    private static Object resource1 = new Object();
+    private sttaic Object resource2 = new Object();
+
+    public static void main(String[] args) {
+        // 线程1：先拿 A，再拿 B
+        new Thread(() -> {
+            synchronized (lockA) {
+                System.out.println("线程1 获取到 lockA");
+                try {
+                    Thread.sleep(100); // 给线程 2 时间拿到 lockB
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+                System.out.println("线程1 尝试获取 lockB");
+                synchronized (lockB) {
+                    System.out.println("线程1 获取到 lockB");
+                }
+            }
+        }, "Thread-1").start();
+
+        // 线程2：先拿B，再拿A
+        new Thread(() -> {
+            synchronized (lockB) {
+                System.out.println("线程2 获取到 lockB");
+                try {
+                    // 给线程1 足够时间拿到 A 
+                    Thread.sleep(100);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+                System.out.println("线程2 尝试获取 lockA");
+                synchronized (lockA) {
+                    System.out.println("线程2 获取到 lockA");
+                }
+            }
+        }, "Thread-2").start();
+    }
+}
+```
+
+产生死锁的四个必要条件：
+
+互斥条件：该资源任意一个时刻只由一个线程占用
+
+请求与保持条件：一个线程因请求资源而阻塞时，对已获得的资源保持不放
+
+不剥夺条件：线程已获得的资源在未使用完之前不能被其他线程强行剥夺，只有自己使用完毕后才释放资源。
+
+循环等待条件：若干线程之间形成一种头尾相接的循环等待资源关系
+
+### 如何预防和避免线程死锁
+
+预防死锁：
+
+一次性申请所有的资源；占用部分资源的线程进一步申请其他资源时，如果申请不到，可以主动释放它占有的资源；靠按序申请资源来预防。按某一顺序申请资源，释放资源则反序释放。破坏循环等待条件。
+
+避免死锁：
+
+避免死锁就是在资源分配时，借助于算法对资源分配进行计算评估，使其进入安全状态
+
 ## JMM（Java 内存模型）
 
 ### ✔️CPU 缓存模型
