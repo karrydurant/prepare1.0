@@ -341,7 +341,7 @@ volatile 主要用于解决变量在多个线程之间的可见性，而 synchro
 
 ## ReentrantLock
 
-### ReentrantLock 是什么
+### ✔️ReentrantLock 是什么
 
 ReentrantLock 实现了 Lock 接口，是一个可重入且独占式的锁，和 synchronized 关键字类似。不过 ReentrantLock 更灵活、更强大，增加了轮询、超时、中断、公平锁和非公平锁等高级功能。
 
@@ -355,6 +355,12 @@ public ReentrantLock(boolean fair) {
     sync = fair ? new FairSync() : new NonfairSync();
 }
 ```
+
+### ✔️公平锁和非公平锁有什么区别
+
+公平锁：在存在竞争时，通常优先让等待时间最长的线程获取锁，但不保证操作系统的线程调度严格按时间顺序执行。ReentrantLock 的无参 tryLock() 也不会遵守公平设置
+
+非公平锁：锁被释放后，后申请的线程可能会先获取到锁，是随机或者按照其他优先级排序的。性能更好，但可能会导致某些线程永远无法获取到锁
 
 ### ✔️synchronized 和 ReentrantLock 有什么异同
 
@@ -486,6 +492,36 @@ public class ConditionDemo {
     }
 }
 ```
+
+### ✔️关于等待可中断的补充
+
+lockInterruptibly() 会让获取锁的线程在阻塞等待的过程中可以响应中断，即当前线程在获取锁时发现锁被其他线程持有进行阻塞等待，在阻塞等待的过程中，如果其他线程中断当前线程 interrupt()，就会抛出 InterruptedException 异常，可以捕获该异常，做一些处理操作
+
+### ✔️关于支持超时的补充
+
+tryLock(timeout) 方法尝试在指定的超时时间内获取锁。如果成功获取锁，则返回 true；如果在得到锁之前超时，则返回 false。此功能在以下几种场景中非常有用：
+
+防止死锁：在复杂的锁场景中，tryLock(timeout) 通过允许线程在合理的时间内放弃并重试来帮助预防死锁
+
+提高响应速度：防止线程无限期阻塞
+
+处理时间敏感的操作：对于具有严格时间限制的操作，tryLock(timeout) 允许线程在无法及时获取锁时继续执行替代操作
+
+### ✔️可中断锁和不可中断锁有什么区别
+
+线程在获取锁的过程中被阻塞，是否能因为中断而提前放弃等待
+
+不可中断锁：线程在等待锁期间即使收到中断信号，也不会退出阻塞状态，而是一直等待直到获取锁，中断状态会被保留，但不影响锁的获取过程
+
+synchronized 属于典型的不可中断锁。
+
+ReentrantLock#lock() 也是不可中断的
+
+可中断锁：线程在等待锁的过程中如果收到中断信号，会立即停止等待并抛出 InterruptedException，从而有机会进行取消或错误处理
+
+ReentrantLock#lockInterruptibly() 实现了可中断锁。
+
+ReentrantLock#tryLock(long time, TimeUnit unit)（带超时的尝试获取）也是可中断的
 
 ## 线程池
 
