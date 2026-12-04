@@ -341,6 +341,21 @@ volatile 主要用于解决变量在多个线程之间的可见性，而 synchro
 
 ## ReentrantLock
 
+### ReentrantLock 是什么
+
+ReentrantLock 实现了 Lock 接口，是一个可重入且独占式的锁，和 synchronized 关键字类似。不过 ReentrantLock 更灵活、更强大，增加了轮询、超时、中断、公平锁和非公平锁等高级功能。
+
+ReentrantLock 里面有一个内部类 Sync，Sync 继承 AQS，添加锁和释放锁的大部分操作实际上都是在 Sync 中实现的。Sync 有公平锁 FairSync 和非公平锁 NonfairSync 两个子类
+
+ReentrantLock 默认使用非公平锁，也可通过构造器来显示指定使用公平锁
+
+```java
+// 传入一个 boolean 值，true 时为公平锁，false 时为非公平锁
+public ReentrantLock(boolean fair) {
+    sync = fair ? new FairSync() : new NonfairSync();
+}
+```
+
 ### ✔️synchronized 和 ReentrantLock 有什么异同
 
 ##### 两者都是可重入锁
