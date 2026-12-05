@@ -581,6 +581,19 @@ ReentrantLock#lockInterruptibly() 实现了可中断锁。
 
 ReentrantLock#tryLock(long time, TimeUnit unit)（带超时的尝试获取）也是可中断的
 
+## ThreadLocal
+
+### ✔️ThreadLocal 有什么用
+
+通常情况下，我们创建的变量可以被任何一个线程访问和修改。这在多线程环境中可能导致数据竞争和线程安全问题。那么，如果想让每个线程都有自己的专属本地变量，该如何实现
+
+JDK 中提供的 ThreadLocal 类正是为了解决这个问题。ThreadLocal 类允许每个线程绑定自己的值。每个线程都有自己独立的"盒子"，用于存储私有数据，确保不同线程之间的数据互不干扰。
+
+当你创建一个 ThreadLocal 变量时，每个访问该变量的线程都会拥有一个独立的副本。线程可以通过 get() 方法获取自己线程的本地副本，或通过 set() 方法修改该副本的值，从而避免了线程安全问题
+
+### ThreadLocal 原理了解吗
+
+
 ## 线程池
 
 ### ✔️什么是线程池
