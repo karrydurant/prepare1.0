@@ -1,5 +1,57 @@
 # Java 集合
 
+## 集合概述
+
+### ✔️Java 集合概览
+
+Java 集合，也叫作容器，主要由两大接口派生而来：一个是 Collection 接口，主要用于存放单一元素；另一个是 Map 接口，主要用于存放键值对。对于 Collection 接口，下面又有三个主要的子接口：List、Set、Queue
+
+### ✔️说说 List、Set、Queue、Map 四者区别
+
+List：存储的元素是有序的、可重复的
+
+Set：存储的元素是不可重复的
+
+Queue：按特定的排队规则来确定先后顺序，存储的元素是有序的、可重复的
+
+Map：使用键值对存储，key 无序、不可重复，value 无序、可重复，每个键最多映射到一个值。这里的 "无序" 指的是 HashMap 这类实现——键值对之间没有显示的关联顺序。LinkedHashMap 和 TreeMap 等实现则是有序的，它们通过额外的数据结构（双向链表或红黑树）来维护键值对的顺序
+
+### ✔️集合框架底层数据结构总结
+
+##### List
+
+ArrayList：Object[] 数组
+
+Vector：Object[] 数组
+
+LinkedList：双向链表
+
+##### Set
+
+HashSet（无序，唯一）：基于 HashMap 实现的，底层采用 HashMap 保存元素
+
+LinkedHashSet：LinkedHashSet 是 HashSet 的子类，并且其内部是通过 LinkedHashMap 来实现的
+
+TreeSet（有序，唯一）：红黑树
+
+##### Queue
+
+PriorityQueue：Object[] 数组来实现小顶堆
+
+DelayQueue：PriorityQueue
+
+ArrayDeque：可扩容动态双向数组
+
+##### Map
+
+HashMap：JDK1.8 之前 HashMap 由数组+链表组成的，数组是 HashMap 的主体，链表则是主要为了解决哈希冲突而存在的（“拉链法”解决冲突）。JDK1.8 以后在解决哈希冲突时有了较大的变化，当链表长度大于阈值（默认为 8）（将链表转换成红黑树前会判断，如果当前数组的长度小于 64，那么会选择先进行数组扩容，而不是转换为红黑树）时，将链表转化为红黑树，以减少搜索时间。
+
+LinkedHashMap：LinkedHashMap 继承自 HashMap，所以它的底层仍然是基于拉链式散列结构即由数组和链表或红黑树组成。另外，LinkedHashMap 在上面结构的基础上，增加了一条双向链表，使得上面的结构可以保持键值对的插入顺序。同时通过对链表进行相应的操作，实现了访问顺序相关逻辑。
+
+Hashtable：数组+链表组成的，数组是 Hashtable 的主体，链表则是主要为了解决哈希冲突而存在的。
+
+TreeMap：红黑树
+
 ## List
 
 ### ✔️ArrayList 和 Array 的区别
@@ -34,9 +86,23 @@ ArrayList 创建时不需要指定大小，而 Array 创建时必须指定大小
 
 指定位置删除：需要将目标元素之后的所有元素向前移动一个位置以填补被删除的空白位置，因此需要移动平均 n/2 个元素，时间复杂度为 O(n)
 
-### LinkedList 插入和删除元素的时间复杂度
+### ✔️ArrayList 可以添加 null 值吗
 
-### ArrayList 和 LinkedList 的区别
+ArrayList 中可以存储任何类型的对象，包括 null 值。不过，不建议向 ArrayList 中添加 null 值， null 值无意义，会让代码难以维护比如忘记做判空处理就会导致空指针异常。
+
+### ✔️LinkedList 插入和删除元素的时间复杂度
+
+头部插入/删除：只需要修改头结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
+
+尾部插入/删除：只需要修改尾结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
+
+指定位置插入/删除：需要先移动到指定位置，再修改指定节点的指针完成插入/删除，不过由于有头尾指针，可以从较近的指针出发，因此需要遍历平均 n/4 个元素，时间复杂度为 O(n)
+
+### ✔️LinkedList 为什么不能实现 RandomAccess 接口
+
+RandomAccess 是一个标记接口，用来表明实现该接口的类支持随机访问（即可以通过索引快速访问元素）。由于 LinkedList 底层数据结构是链表，内存地址不连续，只能通过指针来定位，不支持随机快速访问，所以不能实现 RandomAccess 接口。
+
+### ✔️ArrayList 和 LinkedList 的区别
 
 是否保证线程安全：ArrayList 和 LinkedList 都是不同步的，不保证线程安全
 
@@ -71,6 +137,10 @@ grow() 扩容方法：
 
 正常扩容，变为原来的 1.5 倍，如果1.5 倍依然不够放下本次需要的元素，新容量直接取 minCapacity，数组不能无限大：MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8，避免 OOM 和虚拟机限制
 
+### 集合中的 fail-fast 和 fail-safe 是什么
+
+
+
 ## Map
 
 ### ✔️HashMap 和 Hashtable 的区别
@@ -96,9 +166,62 @@ Hashtable 会直接使用你给定的大小，而 HashMap 会将其扩充为 2 �
 
 ### HashMap 和 HashSet 区别
 
-### HashMap 和 TreeMap 区别
+### ✔️HashMap 和 TreeMap 区别
 
-TreeMap 和 HashMap 都继承自 AbstractMap，但要注意 TreeMap 它还实现了 NavigableMap 接口和 SortedMap 接口。
+TreeMap 和 HashMap 都继承自 AbstractMap，但要注意 TreeMap 还实现了 NavigableMap 和 SortedMap 接口
+
+实现 NavigableMap 接口让 TreeMap 有了对集合内元素的搜索能力
+
+Navigable 接口提供了丰富的方法来探索和操作键值对：
+
+定向搜索：ceilingEntry()、floorEntry()、higherEntry() 和 lowerEntry() 等方法可以用于定位大于等于、小于等于、严格大于、严格小于给定键的最接近的键值对
+
+子集操作：subMap()、headMap() 和 tailMap() 方法可以高效地创建原集合的子集视图，而无需复制整个集合
+
+逆序视图：descendingMap() 方法返回一个逆序的 NavigableMap 视图，使得可以反向迭代整个 TreeMap
+
+边界操作：firstEntry()、lastEntry()、pollFirstEntry() 和 pollLastEntry() 等方法可以方便地访问和移除元素
+
+这些方法都是基于红黑树数据结构的属性实现的，红黑树保持平衡状态，从而保证了搜索操作的时间复杂度为 O(log n)，这让 TreeMap 成为了处理有序集合搜索问题的强大工具
+
+实现 SortedMap 接口让 TreeMap 有了对集合中的元素根据键排序的能力。默认是按 key 的升序排序，不过也可以指定排序的比较器
+
+通过传入匿名内部类的方式实现
+
+```java
+TreeMap<Person, String> treeMap = new TreeMap<>(new Comparator<Person>() {
+    @Override
+    public int compare(Person person1, Person person2) {
+        int num=person1.getAge() - person2.getAge();
+        retrun Integer.compare(num, 0);
+    }
+})
+```
+
+通过 Lambda 表达式实现
+
+```java
+TreeMap<Person, String> treeMap = new TreeMap<>((person1, person2) -> {
+    int num = person1.getAge() - person2.getAge();
+    return Integer.compare(num, 0);
+})
+```
+
+相比于 HashMap，TreeMap 主要多了对集合中的元素根据键排序的能力以及对集合内元素的搜索能力
+
+### HashMap 的底层实现
+
+JDK 1.8 之前；
+
+JDK1.8 之前 HashMap 底层是数组和链表结合在一起使用也就是链表散列
+
+HashMap 将 key 的 hashcode 经过扰动函数处理后得到 hash 值，然后通过 (n-1)&hash 判断当前元素存放的位置，如果当前位置存在元素的话，就判断该元素与要存入的元素 hash 值以及 key 是否相同，相同直接覆盖，不同就用拉链法解决冲突
+
+JDK 1.8 之后
+
+### HashMap 的长度为什么是 2 的幂次方
+
+为了让 
 
 ### HashMap 多线程操作导致死循环
 
