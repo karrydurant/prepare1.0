@@ -280,19 +280,52 @@ AOF rewrite 内存占用：Redis 7.0 之前重写期间增量数据要在内存�
 
 混合持久化：Redis 4.0-6.x 需手动开启，Redis 7.0+ 默认启用
 
-### 什么是 RDB 持久化
+### ✔️什么是 RDB 持久化
 
 Redis 可以通过创建快照来获得存储在内存里的数据在某个时间节点上的副本。Redis 创建快照之后，可以对快照进行备份，可以将快照复制到其他服务器从而创建具有相同数据的服务器副本（Redis 主从结构，主要用来提高 Redis 性能），还可以将快照留在原地以便重启服务器的时候使用
 
 快照持久化是 Redis 默认采用的持久化方式
 
-### RDB 创建快照时会阻塞主线程吗
+### ✔️RDB 创建快照时会阻塞主线程吗
 
 Redis 提供了两个命令来生成 RDB 快照文件：
 
 save：同步保存操作，会阻塞 Redis 主线程
 
-bgsave：fork 出一个子进程，子进程执行
+bgsave：fork 出一个子进程（注意不是主线程），子进程执行
+
+##### fork 性能开销分析
+
+虽然 bgsave 在子进程中执行，不会阻塞主线程处理命令请求，但 fork 操作本身是阻塞的，且会带来额外的内存开销
+
+（这里以 bgsave 为例说明 fork 性能影响，但同样的机制也适用于 AOF 重写，AOF 重写同样需要 fork 子进程，同样面临 fork 延迟、COW 内存开销和 THP 风险。生产环境中，无论是 RDB 还是 AOF 重写，都需要关注 fork 相关的性能指标）
+
+##### Copy-on-Write（COW）机制
+
+fork 后，子进程共享父进程的内存页（标准页 4KB）
+
+当父进程或子进程修改内存页时，内核复制该页（Copy-on-Write）
+
+大数据集 + 高写负载时，会导致大量页面复制，影响性能
+
+##### THP（透明大页）导致的内存雪崩问题
+
+Linux 发行版默认开启 THP，大小为 2MB。THP 会增加大页被 COW 的概率，最坏情况下，如果内存被合并为 2MB 大页，即使客户端仅修改 10 字节的数据，内核也会复制完整的 2MB 内存页，导致 COW 的内存开销放大 512 倍
+
+实际行为：内核不会强制所有内存都是用 2MB 大页，而是根据情况动态决定是否合并。只有在 THP 成功合并为大页后，修改才会触发 2MB 的 COW。但在高并发写入场景下，这仍会显著增加内存消耗，可能瞬间吸干宿主机内存，触发 OOM Killer 强杀 Redis 进程
+
+解决方案：
+
+在 Redis 启动脚本中添加 echo never > /sys/kernel/mm/transparent_hugepage/enabled 或使用 redis-server --disable-thp yes（Redis 6.0+ 支持）
+
+Redis 检测到 THP 开启时会在启动日志中打印 WARNING you have Transparent Huge Pages (THP) support enabled in your kernel，必须立即处理
+
+##### 生产环境建议
+
+```bash
+# 1. 监控 fork 风险指标
+redis-cli INFO memory | grep -E "(used_memory|used_memory_rss)"
+```
 
 ### ✔️什么是 AOF 持久化
 
