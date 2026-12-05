@@ -302,6 +302,24 @@ Hash 碰撞解决办法：JDK 1.7 采用拉链法，JDK 1.8 采用拉链法结�
 
 并发度：JDK 1.7 并发更新主要受 Segment 数量限制，默认是 16。JDK 1.8 不再使用固定数量的 Segment，不同桶上的更新通常可以并行执行
 
+### ✔️ConcurrentHashMap 为什么 key 和 value 不能为 null
+
+主要是为了消除并发场景下的二义性
+
+map.get(key) 返回 null 有两种可能：
+
+1.这个 key 根本不存在
+
+2.key 存在，它对应的 value 就是 null。
+
+在 HashMap 里，可以紧接着调用 containsKey(key) 区分这两种情况，两次调用之间集合不会被修改，结果可信。
+
+但 ConcurrentHashMap 是多线程共享的：
+
+get 和 containsKey 是两次独立操作，两次调用间隙，其他线程可以新增 / 删除这个 key，导致判断结果失效。没法可靠区分 "key 不存在" 和 "value 本身是 null"
+
+如果业务需要表达空值，可以自定义一个占位对象代替 null
+
 ### ✔️ConcurrentHashMap 能保证复合操作的原子性吗
 
 ConcurrentHashMap 是线程安全的，意味着它可以保证多个线程同时对它进行读写操作时，不会出现数据不一致的情况，也不会出现 JDK1.7 之前 HashMap 多线程操作导致死循环的问题。但是着并不意味着它可以保证所有的复合操作都是原子性的
