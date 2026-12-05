@@ -591,8 +591,23 @@ JDK 中提供的 ThreadLocal 类正是为了解决这个问题。ThreadLocal 类
 
 当你创建一个 ThreadLocal 变量时，每个访问该变量的线程都会拥有一个独立的副本。线程可以通过 get() 方法获取自己线程的本地副本，或通过 set() 方法修改该副本的值，从而避免了线程安全问题
 
-### ThreadLocal 原理了解吗
+### ✔️ThreadLocal 原理了解吗
 
+Thread 类里有 threadLocals 和 inheritableThreadlocals 两个变量，当线程调用 ThreadLocal 的 set/get 方法时，会创建这两个变量（实际用的是 ThreadLocalMap 的 set/get 方法）。这两个变量都是 ThreadLocalMap 类型的，可以存储以 ThreadLocal实例 为 key，Object 对象为 value 的键值对
+
+### ✔️ThreadLocal 内存泄漏问题是怎么导致的
+
+ThreadLocalMap 持有 Entry[] 数组；Entry 继承了 WeakReference，并通过父类弱引用 ThreadLocal 实例，当 ThreadLocal 实例不在被强引用（`ThreadLocal<Object> tl = new ThreadLocal<>()`），但线程持续存活、ThreadLocalMap 长期存在时，key 为 null 的 entry 无法被回收
+
+```java
+static class Entry extends WeakReference<ThreadLocal<?>> {
+    Object value;
+    Entry (ThreadLocal<?> k, Object v) {
+        super(k);
+        value=v;    
+    }
+}
+```
 
 ## 线程池
 
