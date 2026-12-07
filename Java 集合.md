@@ -121,25 +121,43 @@ LinkedList 采用链表存储，所以在头尾插入或者删除元素不受元
 
 ### 介绍一下 ArrayList 的扩容机制
 
-默认初始容量大小：`DEFAULT_CAPACITY = 10`
+ArrayList 底层是一个 Object[] elementData 数组，数组本身长度固定，所以当元素数量超过当前数组长度时，就必须新建一个更大的数组，再把旧数据整体拷贝过去
 
-以无参数构造方法创建 ArrayList 时，实际上初始化赋值的是一个空数组。当真正对数组进行添加元素操作时，才真正分配容量。即向数组中添加第一个元素时，数组容量扩为 10
+容量不足时，按旧容量的 1.5 倍（右移运算）创建新数组，通过 Arrays.copyOf 迁移全部数据，底层数组引用指向新数组，旧数组交给 GC
 
-add 方法（将指定的元素追加到此列表的末尾）：
+触发时机：调用 add 等方法时，会先执行 ensureCapacity 检查。如果当前元素个数 size+1 超过了底层数组 elementData 的长度，就触发扩容，核心逻辑在 grow() 方法中
 
- 加元素之前，先调用 ensureCapacityInternal 方法
+计算新容量：默认策略是 newCapacity = oldCapacity + (oldCapacity >> 1)，也就是旧容量的 1.5 倍。如果 1.5 倍还不够用，就直接取实际需要的最小容量 minCapacity；如果新容量超过了 Integer.MAX_VALUE - 8 这个上限，会走 hugeCapacity 逻辑，最大可以扩到 Integer.MAX_VALUE
 
-add 添加元素流程：
+数据迁移：通过 Arrays.copyOf() 把旧数组的元素整体拷贝到新数组中，然后让 elementData 指向新数组，旧数组交给 GC 回收
 
-add(E e) ——> 先调用 ensureCapacityInternal(size+1)，判断是否需要扩容
+默认初始容量是 10：不是一 new 就分配——ArrayList 采用懒加载，第一次 add 时才真正初始化为 10
 
-grow() 扩容方法：
+扩容是一次性数组拷贝，时间复杂度是 O(N)
 
-正常扩容，变为原来的 1.5 倍，如果1.5 倍依然不够放下本次需要的元素，新容量直接取 minCapacity，数组不能无限大：MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8，避免 OOM 和虚拟机限制
+##### 为什么是 1.5 倍而不是 2 倍
+
+1.5 倍在 "扩容次数" 和 "内存浪费" 之间取得平衡。2 倍增长太快容易浪费内存；太小则扩容频繁，拷贝成本高。另外 1.5 倍用位移运算实现，效率高。
+
+##### 扩容的开销大吗
+
+大。扩容一次要整体拷贝数组，是 O (n) 操作。所以如果数据量可预估，建议在构造时通过 ArrayList(int initialCapacity) 指定容量，避免多次扩容拷贝，这是性能优化的常见手段
+
+##### 线程安全吗
+
+不安全。扩容和 elementData[size++] 都不是原子的，并发场景用 CopyOnWriteArrayList 或 Collections.synchronizedList。
 
 ### 集合中的 fail-fast 和 fail-safe 是什么
 
+fail-fast（快速失败）和 fail-safe（安全失败）是 Java 集合框架在处理并发修改问题时，两种截然不同的设计哲学和容错策略
 
+快速失败的思想即针对可能发生的异常进行提前表明故障并停止运行，通过尽早的发现和停止错误降低故障系统级联的风险
+
+在 java.util 包下的大部分集合是不支持线程安全的，为了能够提前发现并发操作导致线程安全风险，提出通过维护一个 modCount 记录修改的次数，迭代期间通过比较预期修改次数 exceptedModCount 和 modCount 是否一致来判断是否存在并发操作，从而实现快速失败，由此保证在避免在异常时执行非必要的复杂代码
+
+安全失败旨在达到即使面对意外情况也能恢复并继续运行，这使得它适用于不确定或不稳定的环境
+
+该思想运用于并发容器，最经典的实现就是 CopyOnWriteArrayList，通过写时复制（Copy-On-Write）的思想保证在进行修改操作时复制出一份快照，基于这份快照完成添加或删除操作后，将 CopyONWriteArrayList 底层的数组引用指向这个新的数组空间，由此避免迭代时被并发修改所干扰导致并发操作安全问题，当然这种做法也存在缺点，即进行遍历操作时无法获得实时结果
 
 ## Map
 
