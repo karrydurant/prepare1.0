@@ -59,7 +59,7 @@ IoC 的思想就是两方之间不互相依赖，由第三方容器来管理相�
 
 @Controller：对应 Spring MVC 控制层，主要用于接受用户请求并调用 Service 层返回数据给前端页面
 
-### @Component 和 @Bean 的区别是什么
+### ✔️@Component 和 @Bean 的区别是什么
 
 @Component 注解作用于类，通常是通过类路径扫描来自动侦测以及自动装配到 Spring 容器中的（可以使用 @ComponentScan 注解定义要扫描的路径，从中找出标识了需要装配的类再自动装配到 Spring 的 bean 容器中）。
 
@@ -116,6 +116,60 @@ public OneService getService(status) {
     }
 }
 ```
+
+### @Autowired 和 @Resource 的区别是什么
+
+@Autowired 是 Spring 内置的注解，默认注入逻辑为先按类型匹配，若存在多个同类型 Bean，则再尝试按名称筛选
+
+1.优先按接口/类的类型在 Spring 容器中查找匹配的 Bean，若只找到一个符合类型的 Bean，直接注入，无需考虑名称
+
+2.若找到多个同类型的 Bean（例如一个接口有多个实现类），则会尝试通过属性名或参数名与 Bean 的名称进行匹配（默认 Bean 名称为类名首字母小写，除非通过 @Bean(name = "...") 或 @Component("...") 显式指定）
+
+当一个接口存在多个实现类时：
+
+若属性名与某个 Bean 的名称一致，则注入该 Bean
+
+若属性名与所有 Bean 名称都不匹配，会抛出 NoUniqueBeanDefinitionException，此时需要通过 @Qualifier 显式指定要注入的 Bean 名称
+
+### ✔️Bean 的作用域有哪些
+
+singleton：IoC 容器中只有唯一的 bean 实例。Spring 中的 bean 默认都是单例的，是对单例设计模式的应用
+
+prototype：每次获取都会创建一个新的 bean 实例，也就是说，连续 getBean() 两次，得到的是不同的 Bean 实例
+
+request（仅 Web 应用可用）：每一次 HTTP 请求都会产生一个新的 bean（请求 bean），该 bean 仅在当前 HTTTP request 内有效
+
+session（仅 Web 应用可用）：每一次来自新 session 的 HTTP 请求都会产生一个新的 bean（会话 bean），该 bean 仅在当前 HTTP session 内有效
+
+application/global-session（仅 Web 应用可用）：每个 Web 应用在启动时创建一个 Bean（应用 Bean），该 bean 仅在当前应用启动时间内有效。
+
+websocket（仅 Web 应用可用）：每一次 WebSocket 会话产生一个新的 bean
+
+### Bean 是线程安全的吗
+
+Spring 框架中的 Bean 是否线程安全，取决于其作用域和状态
+
+### Bean 的生命周期了解吗
+
+1.创建 Bean 的实例：Bean 容器首先会找到配置文件中的 Bean 定义，然后选用适当的实例化策略（工厂方法、构造函数自动装配或者简单实例化）通过 Java 反射 API 来创建 Bean 的实例
+
+2.Bean 属性赋值/填充：为 Bean 设置相关属性和依赖，例如处理标记在字段或 Setter 方法上的 @Autowired、@Value、@Resource 等注解
+
+3.Bean 初始化：
+
+如果 Bean 实现了 BeanNameAware 接口，调用 setBeanName()方法，传入 Bean 的名字
+
+如果 Bean 实现了 BeanClassLoaderAware 接口，调用 setBeanClassLoader()方法，传入 ClassLoader对象的实例
+
+如果 Bean 实现了 BeanFactoryAware 接口，调用 setBeanFactory()方法，传入 BeanFactory对象的实例
+
+与上面的类似，如果实现了其他 *.Aware接口，就调用相应的方法。
+
+4.销毁 Bean：销毁并不是说要立马把 Bean 给销毁掉，而是把 Bean 的销毁方法先记录下来，将来需要销毁 Bean 或者销毁容器的时候，就调用这些方法去释放 Bean 所持有的资源。
+
+如果 Bean 实现了 DisposableBean 接口，执行 destroy() 方法
+
+如果 Bean 在配置文件中的定义包含 destroy-method 属性，执行指定的 Bean 销毁方法。也可以直接通过 @PreDestroy 注解标记 Bean 销毁之前执行的方法。
 
 ## Spring AOP
 
