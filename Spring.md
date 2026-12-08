@@ -17,7 +17,7 @@ IoC 即控制反转。它是一种思想不是一个技术实现。描述的是�
 
 反转：控制权交给外部环境（IoC 容器）
 
-### IoC 解决了什么问题
+### ✔️IoC 解决了什么问题
 
 IoC 的思想就是两方之间不互相依赖，由第三方容器来管理相关资源。
 
@@ -29,8 +29,12 @@ IoC 的思想就是两方之间不互相依赖，由第三方容器来管理相�
 
 例如：现有一个针对 User 的操作，利用 Service 和 Dao 两层结构进行开发
 
-在没有使用 IoC 思想的情况下，Service 层想要使用 Dao 层的具体实现的话，需要通过 new 关键字在UserServiceImpl 
-中手动 new 出 IUserDao 的具体实现类 UserDaoImpl
+在没有使用 IoC 思想的情况下，Service 层想要使用 Dao 层的具体实现的话，需要通过 new 关键字在 UserServiceImpl 中手动 new 出 IUserDao 的具体实现类 UserDaoImpl。
+
+想象一个场景：开发过程中突然接到一个新的需求，针对IUserDao 接口开发出另一个具体实现类。因为 Server 层依赖了IUserDao 的具体实现，所以我们需要修改 UserServiceImpl 中 new 的对象。如果只有一个类引用了 IUserDao 的具体实现，可能觉得还好，修改起来也不是很费力气，但是如果有许许多多的地方都引用了 IUserDao 的具体实现的话，一旦需要更换 IUserDao 的实现方式，那修改起来将会非常的头疼
+
+使用 IoC 的思想，我们将对象的控制权（创建、管理）交由 IoC 容器去管理，我们在使用的时候直接向 IoC 容器 "要" 
+就可以
 
 ### ✔️什么是 Spring Bean
 
@@ -57,9 +61,61 @@ IoC 的思想就是两方之间不互相依赖，由第三方容器来管理相�
 
 ### @Component 和 @Bean 的区别是什么
 
-@Component 注解作用于类，而 @Bean 注解作用于方法
+@Component 注解作用于类，通常是通过类路径扫描来自动侦测以及自动装配到 Spring 容器中的（可以使用 @ComponentScan 注解定义要扫描的路径，从中找出标识了需要装配的类再自动装配到 Spring 的 bean 容器中）。
 
-@Component 通常是通过类路径扫描来自动侦测以及自动装配到 Spring 容器中
+@Bean 注解标在方法上，方法里定义如何创建并返回这个 Bean 的实例。它告诉 Spring："调用这个方法，把返回的对象注册进容器，需要它的时候直接注入。"
+
+```java
+@Configuration   // 表示这是一个配置类（Bean 工厂）
+public class AppConfig {
+
+    @Bean   // 告诉 Spring：调用本方法，把返回值注册为容器中的 Bean
+    public RestTemplate restTemplate() {
+        // 在方法里自己定义如何创建、配置这个实例
+        RestTemplate template = new RestTemplate();
+        template.getMessageConverters().add(new GsonHttpMessageConverter());
+        return template;
+    }
+}
+```
+
+相当于
+
+```xml
+<!-- 相当于 @Configuration 类本身：先把它注册为一个 Bean -->
+<bean id="appConfig" class="com.example.AppConfig"/>
+
+<!-- 相当于 @Bean 方法：指定工厂 Bean 和工厂方法 -->
+<bean id="restTemplate" 
+      factory-bean="appConfig" 
+      factory-method="restTemplate"/>
+```
+
+使用时
+
+```java
+@Service
+public class UserService {
+    @Autowired
+    private RestTemplate restTemplate;  // Spring 把上面那个方法返回的实例注入进来
+}
+```
+
+下面这个例子是通过 @Component 无法实现的:
+
+```java
+@Bean
+public OneService getService(status) {
+    case (status)  {
+        when 1:
+                return new serviceImpl1();
+        when 2:
+                return new serviceImpl2();
+        when 3:
+                return new serviceImpl3();
+    }
+}
+```
 
 ## Spring AOP
 
