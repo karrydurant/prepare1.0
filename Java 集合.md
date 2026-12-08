@@ -147,7 +147,7 @@ ArrayList 底层是一个 Object[] elementData 数组，数组本身长度固定
 
 不安全。扩容和 elementData[size++] 都不是原子的，并发场景用 CopyOnWriteArrayList 或 Collections.synchronizedList。
 
-### 集合中的 fail-fast 和 fail-safe 是什么
+### ✔️集合中的 fail-fast 和 fail-safe 是什么
 
 fail-fast（快速失败）和 fail-safe（安全失败）是 Java 集合框架在处理并发修改问题时两种截然不同的设计哲学和容错策略。
 
@@ -200,11 +200,11 @@ latch.await();
 System.out.println("Final list state: " + list);
 ```
 
-程序在线程 t2 修改列表后，线程 t1 的下一次迭代操作立刻就抛出了 ConcurrentModificationException。这是因为 ArrayList 的迭代器在每次 next() 调用时，都会检查 modCount 是否被改变。一旦发现集合在迭代器不知情的情况下被修改，它会立即 "快速失败"，以防止在不一致的数据上继续操作导致不可预期的后果。
+程序在线程 t2 修改列表后，线程 t1 的下一次迭代操作立刻就抛出了 ConcurrentModificationException。这是因为 ArrayList 的迭代器在每次调用 next() 时，都会检查 modCount 是否被改变。一旦发现集合在迭代器不知情的情况下被修改，它会立即 "快速失败"，以防止在不一致的数据上继续操作导致不可预期的后果。
 
 fail-safe 也就是安全失败的含义，目的是即使面对意外情况也能恢复并继续运行，这使得它适用于不确定或不稳定的环境
 
-该思想常用于并发容器，最经典的实现就是 CopyOnWriteArrayList 的实现，通过写时复制（Copy-On-Write）的思想保证在进行修改操作时复制出一份快照，基于这份快照完成添加或者删除操作后，将 CopyOnWriteArrayList 底层的数组引用指向这个新的数组空间，由此避免迭代时被并发修改干扰所导致的并发操作安全问题，这种做法也存在缺点，即进行遍历操作时无法获得实时结果
+Fail-safe 思想的经典实现是并发容器 CopyOnWriteArrayList，其核心是写时复制（Copy-On-Write）：修改操作时先复制一份底层数组，在副本上完成增删后，再把数组引用切换到新数组上。迭代器因此始终基于修改前的快照遍历，不会受到并发修改的干扰，从而保证遍历过程的安全。代价是写操作需整体复制数组、开销较大，且遍历无法获取实时数据
 
 ## Map
 
