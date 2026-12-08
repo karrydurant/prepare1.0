@@ -181,7 +181,7 @@ Spring AOP 就是基于动态代理的，如果要代理的对象实现了某个
 
 当然也可以使用 AspectJ，Spring AOP 已经集成了 AspectJ ，AspectJ 应该算的上是 Java 生态系统中最完整的 AOP 框架了
 
-### AOP 切面编程涉及到的一些专业术语
+### ✔️AOP 切面编程涉及到的一些专业术语
 
 目标（Target）：被通知的对象
 
@@ -191,11 +191,11 @@ Spring AOP 就是基于动态代理的，如果要代理的对象实现了某个
 
 切入点（Pointcut）：被切面拦截/增强的连接点（切入点一定是连接点，连接点不一定是切入点）
 
-通知（Advice）：
+通知（Advice）：增强的逻辑 / 代码，也即拦截到目标对象的连接点之后要做的事情
 
-切面（Aspect）：
+切面（Aspect）：切入点(Pointcut)+通知(Advice)
 
-织入（Weaving）：
+织入（Weaving）：将通知应用到目标对象，进而生成代理对象的过程动作
 
 ##### 目标类
 
@@ -217,20 +217,38 @@ public class UserServiceImpl implements UserService {
 ##### 定义切面
 
 ```java
-@Aspect   // 声明这是一个切面：切入点+通知
+@Aspect        // 声明这是一个切面(Aspect)：切入点 + 通知 
 @Component
 public class LogAspect {
-    // 切入点：用表达式圈定"拦截哪些连接点"
-    @Pointcut("execution(* com.example.service.UserServiceImpl.add*(..))")
-    public void pointcut() {}  // 只匹配 add 开头的方法，所以 addUser 是切入点
 
-    // 通知：拦截到后要执行的增强逻辑
-    @Before("pointcut()")
+    // 切入点(Pointcut)：用表达式圈定 "拦截哪些连接点"
+    @Pointcut("execution(* com.example.service.UserServiceImpl.add*(..))")
+    public void pointcut() {} // 只匹配 add* 开头的方法,所以 addUser 是切入点
+
+    // 通知(Advice)：拦截到后要执行的增强逻辑
+    @Before("pointcut()")          // 前置通知
     public void logBefore() {
         System.out.println("[日志] 方法即将执行");
     }
-   
+
+    @AfterReturning("pointcut()")  // 后置通知
+    public void logAfter() {
+        System.out.println("[日志] 方法执行完毕");
+    }
 }
+```
+
+##### 运行效果（织入+代理）
+
+```java
+UserService service = context.getBean(UserService.class);
+service.addUser();
+```
+
+```plaintext
+[日志] 方法即将执行      ← @Before 通知生效
+添加用户                ← 目标方法本身
+[日志] 方法执行完毕      ← @AfterReturning 通知生效
 ```
 
 ### AOP 常见的通知类型有哪些
