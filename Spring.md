@@ -173,14 +173,65 @@ Spring 框架中的 Bean 是否线程安全，取决于其作用域和状态
 
 ## Spring AOP
 
-### 谈谈对于 AOP 的了解
+### ✔️谈谈对于 AOP 的了解
 
-AOP（面向切面编程）能够将那些与业务无关，却为业务模块所共同调用的逻辑或责任（例如事务处理、日志管理、权限控制）封装
-起来，便于减少系统的重复代码，降低模块的耦合度，并有利于未来的可扩展性和可维护性
+AOP（面向切面编程）能够将那些与业务无关，却为业务模块所共同调用的逻辑或责任（例如事务处理、日志管理、权限控制等）封装起来，便于减少系统的重复代码，降低模块的耦合度，并有利于未来的可扩展性和可维护性
 
-Spring AOP 就是基于动态代理的，如果要代理的对象实现了某个接口，那么 Spring AOP 会使用 JDK Proxy，去创建代理对象，
-而对于没有实现接口的对象，就无法使用 JDK Proxy 去进行代理了，这时候 Spring AOP 会使用 Cglib 生成一个被代理对象的子类
-来作为代理
+Spring AOP 就是基于动态代理的，如果要代理的对象实现了某个接口，那么 Spring AOP 会使用 JDK Proxy，去创建代理对象（动态生成一个新类，让这个类实现一样的接口），而对于没有实现接口的对象，就无法使用 JDK Proxy 去进行代理了，这时候 Spring AOP 会使用 Cglib 生成一个被代理对象的子类来作为代理
+
+当然也可以使用 AspectJ，Spring AOP 已经集成了 AspectJ ，AspectJ 应该算的上是 Java 生态系统中最完整的 AOP 框架了
+
+### AOP 切面编程涉及到的一些专业术语
+
+目标（Target）：被通知的对象
+
+代理（Proxy）：向目标对象应用通知后创建的代理对象
+
+连接点（JointPoint）：目标对象的所属类中，定义的所有方法均为连接点
+
+切入点（Pointcut）：被切面拦截/增强的连接点（切入点一定是连接点，连接点不一定是切入点）
+
+通知（Advice）：
+
+切面（Aspect）：
+
+织入（Weaving）：
+
+##### 目标类
+
+```java
+@Service
+public class UserServiceImpl implements UserService {
+
+    public void addUser() {        // ← 连接点(JoinPoint)：类里每个方法都是
+        System.out.println("添加用户");
+    }
+
+    public void deleteUser() {     // ← 也是连接点
+        System.out.println("删除用户");
+    }
+   
+}
+```
+
+##### 定义切面
+
+```java
+@Aspect   // 声明这是一个切面：切入点+通知
+@Component
+public class LogAspect {
+    // 切入点：用表达式圈定"拦截哪些连接点"
+    @Pointcut("execution(* com.example.service.UserServiceImpl.add*(..))")
+    public void pointcut() {}  // 只匹配 add 开头的方法，所以 addUser 是切入点
+
+    // 通知：拦截到后要执行的增强逻辑
+    @Before("pointcut()")
+    public void logBefore() {
+        System.out.println("[日志] 方法即将执行");
+    }
+   
+}
+```
 
 ### AOP 常见的通知类型有哪些
 
