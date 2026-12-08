@@ -251,7 +251,20 @@ service.addUser();
 [日志] 方法执行完毕      ← @AfterReturning 通知生效
 ```
 
-### AOP 常见的通知类型有哪些
+##### Spring AOP 和 AspectJ AOP 有什么区别
+
+| 特性 | Spring AOP | AspectJ |
+| 增强方式 | 运行时增强（基于动态代理） | 编译时增强、类加载时增强（直接操作字节码） |
+| 切入点支持 | 方法级（Spring Bean 范围内，不支持 final 和 static 方法） | 方法级、字段、构造器、静态方法等 |
+| 性能 | 运行时依赖代理，有一定开销，切面多时性能较低 | 运行时无代理开销，性能更高 |
+| 复杂性 | 简单、易用、适合大多数场景 | 功能强大、但相对复杂 |
+| 使用场景 | Spring 应用下比较简单的 AOP 需求 | 高性能、高复杂度的 AOP 需求 |
+
+功能考量：AspectJ 支持更复杂的 AOP 场景，Spring AOP 更简单易用。如果你需要增强 final 方法、静态方法、字段访问、构造器调用等，或者需要在非 Spring 管理的对象上应用增强逻辑，AspectJ 是唯一的选择
+
+性能考量：切面数量较少时两者性能差异不大，但切面较多时 AspectJ 性能更优
+
+### ✔️AOP 常见的通知类型有哪些
 
 <img width="1351" height="941" alt="aspectj-advice-types" src="https://github.com/user-attachments/assets/92d8f5ce-1bd7-48d2-9f6f-9cf3d64bedd5" />
 
@@ -261,10 +274,9 @@ After（后置通知）：目标对象的方法调用之后触发
 
 AfterReturning（返回通知）：目标对象的方法调用完成，在返回结果值之后触发
 
-AfterThrowing（异常通知）：目标对象的方法运行中抛出/触发异常后触发。AfterReturning 和 AfterThrowing 两者互斥。
-如果方法调用成功无异常，则会有返回值；如果方法抛出了异常，则不会有返回值。
+AfterThrowing（异常通知）：目标对象的方法运行中抛出或触发异常后触发。AfterReturning 和 AfterThrowing 两者互斥：方法调用成功无异常才会有返回值；如果方法抛出了异常，则不会有返回值。
 
-Around（环绕通知）：编程式控制目标对象的方法调用。环绕通知是所有通知类型中可操作范围最大的一种，因为它可以直接拿到目标对象，以及要执行的方法
+Around（环绕通知）：是 AOP 中功能最强的通知类型，支持以编程方式控制目标方法的执行流程。它能够获取目标方法的执行上下文，既可以在目标方法执行前后添加逻辑，也可以修改入参、捕获异常，甚至直接跳过目标方法，不执行原有业务
 
 ## Spring 的循环依赖
 
