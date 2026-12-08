@@ -373,11 +373,37 @@ HashMap 非线程安全，在多线程环境下对 HashMap 进行并发写操作
 
 
 
-### ConcurrentHashMap 和 Hashtable 的区别
+### ✔️ConcurrentHashMap 和 Hashtable 的区别
 
-区别主要体现在实现线程安全的方式不同
+区别主要体现在实现线程安全的方式不同。
 
+底层数据结构：JDK 1.7 的 ConcurrentHashMap 底层采用分段数组+链表实现，在 JDK 1.8 中采用的数据结构跟 HashMap 的结构一样，数组+链表/红黑二叉树。Hashtable 和 JDK 1.8 之前的 HashMap 的底层数据结构类似都是采用数组 + 链表的形式。
 
+实现线程安全的方式：
+
+JDK 1.7 时，ConcurrentHashMap 对整个桶数组进行了分割分段（Segment，分段锁），每一把锁只锁容器中的一部分数据，多线程访问容器里不同数据段的数据时就不会存在锁竞争，提高了并发访问效率
+
+到 JDK1.8 时，ConcurrentHashMap 放弃了 Segment 概念，直接用 Node 数组 + 链表 + 红黑树的数据结构来实现，并发控制使用 synchronized 和 CAS 来操作
+
+Hashtable：使用 synchronized 来保证线程安全，效率非常低。当一个线程访问同步方法时，其他线程也访问同步方法，可能会进入阻塞或轮询状态，如使用 put 添加元素，另一个线程不能使用 put 添加元素，也不能使用 get，竞争会越来越激烈效率越低。
+
+##### 底层数据结构对比图
+
+Hashtable
+
+<img width="421" height="241" alt="jdk1 7_hashmap" src="https://github.com/user-attachments/assets/2f4f0a91-512a-4be6-b627-5e1785c5c8d2" />
+
+JDK 1.7 的 ConcurrentHashMap
+
+<img width="736" height="351" alt="java7_concurrenthashmap" src="https://github.com/user-attachments/assets/f6f74495-1942-4745-9cd6-420474a79931" />
+
+ConcurrentHashMap 是由 Segment 数组和 HashEntry 数组构成的
+
+JDK 1.8 的 ConcurrentHashMap：
+
+<img width="663" height="371" alt="java8_concurrenthashmap" src="https://github.com/user-attachments/assets/72de6ed7-2202-4171-9dfc-d9ef9fd6bd81" />
+
+JDK1.8 的 ConcurrentHashMap 不再是 Segment 数组 + HashEntry 数组 + 链表，而是 Node 数组 + 链表 / 红黑树（红黑树用 TreeNode）
 
 ### ✔️ConcurrentHashMap 线程安全的具体实现方式
 
