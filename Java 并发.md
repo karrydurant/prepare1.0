@@ -239,7 +239,7 @@ CPU 缓存一致性由处理器及其内存子系统协同实现。不同处理�
 
 
 
-## volatile 关键字
+## ✔️volatile 关键字
 
 ### ✔️如何保证变量的可见性
 
@@ -247,9 +247,95 @@ CPU 缓存一致性由处理器及其内存子系统协同实现。不同处理�
 
 Java 的 volatile 由 JMM 定义可见性和有序性保证，不能解释为"禁用 CPU 缓存"
 
-### ✖️如何禁止指令重排序
+### ✔️如何禁止指令重排序
 
-在 Java 中，volatile 关键字除了可以保证变量的可见性，还有一个重要的作用就是防止 JVM 的指令重排序。如果将变量声明为 volatile，在对这个变量进行读写操作的时候，会通过插入特定的内存屏障的方式来禁止指令重排序
+在 Java 中，volatile 关键字除了可以保证变量的可见性，还有一个重要的作用就是防止 JVM 的指令重排序。如果将变量声明为 volatile，在对这个变量进行读写操作的时候，会通过插入特定的内存屏障来禁止指令重排序（不是禁止所有重排，只限制和 volatile 读写相关的重排）
+
+### ✔️volatile 与 happens-before 的关系
+
+happens-before 原则中与 volatile 直接相关的是 volatile 变量规则：
+
+对一个 volatile 变量的写操作 happens-before 于后续对该 volatile 变量的读操作
+
+也就是说，如果线程 A 写入了一个 volatile 变量，线程 B 随后读取了同一个 volatile 变量，那么线程 A 在写入 volatile 变量之前所做的所有修改（包括对非 volatile 变量的修改），对线程 B 都是可见的
+
+这个规则配合 happens-before 的传递性规则，可以实现一种轻量级的线程间通信
+
+```java
+public class VolatileHappensBeforeDemo {
+    private int a = 0;
+    private int b = 0;
+    private volatile boolean flag = false;
+    // 线程 A 执行
+    public void writer() {
+        a = 1;           // 操作1：普通写
+        b = 2;           // 操作2：普通写
+        flag = true;     // 操作3：volatile 写
+    }
+    // 线程 B 执行
+    public void reader() {
+        if (flag) {
+            int x=a;     // x 一定等于 1
+            int y=b;     // y 一定等于 2
+            System.out.println("x=" + x + ", y=" + y);
+        }
+    }
+}
+```
+
+volatile 变量的写-读操作，不仅保证了 volatile 变量本身的可见性，还通过 happens-before 的传递性"顺带"保证了相关数据的可见性
+
+### ✔️volatile 可以保证原子性吗
+
+volatile 关键字能保证变量的可见性，但不能保证对变量的操作是原子性的。
+
+比如 "a++" 操作不是原子性的，它是一个复合操作：
+
+1.读取 a 的值
+
+2.对 a 加 1
+
+3.将 a 的值写回内存
+
+volatile 是无法保证这三个操作具有原子性的，有可能出现：
+
+线程 1 对 a 进行读取操作之后，还未对其进行修改。线程 2 又读取了 a 的值并对其进行修改（+1），再将 a 的值写回内存
+
+线程 2 操作完毕后，线程 1 对 a 的值进行修改（+1），再将 a 的值写回内存
+
+这也就导致两个线程分别对 a 进行了一次自增操作后，a 实际上只增加了 1
+
+使用 synchronized 改进：
+
+```java
+public synchronized void increase() {
+    a++;
+}
+```
+
+使用 AtomicInteger 改进：
+
+```java
+public AtomicInteger a = new AtomicInteger();
+
+public void increase() {
+    a.getAndIncrement();
+}
+```
+
+使用 ReentrantLock 改进：
+
+```java
+Lock lock = new ReentrantLock();
+public void increase() {
+    lock.lock();
+    try {
+        a++;
+    } finally {
+        lock.unlock();
+    }
+}
+```
 
 ## 乐观锁和悲观锁
 
@@ -261,7 +347,21 @@ Java 的 volatile 由 JMM 定义可见性和有序性保证，不能解释为"�
 
 高并发的场景下，激烈的锁竞争会造成线程阻塞，大量阻塞线程会导致系统的上下文切换，增加系统的性能开销。并且，悲观锁还可能会存在死锁问题，影响代码的正常运行。
 
-### ✔️乐观锁
+### ✔️什么是乐观锁
+
+乐观锁总是假设最好的情况，认为共享资源每次被访问的时候不会出现问题，线程无需提前获取锁、不会被阻塞，正常走完业务计算，只是在提交修改时去验证对应的资源是否被其他线程修改了（版本号机制或 CAS 算法）
+
+在 Java 中 java.util.concurrent.atomic 包下的原子变量类（如 AtomicInteger、LongAdder）就是使用了乐观锁的一种实现方式—— CAS
+
+高并发的场景下，乐观锁相比悲观锁来说，不存在锁竞争造成线程阻塞，也不会有死锁的问题，在性能上往往会更胜一筹。但是，如果冲突频繁发生（写占比非常多的情况），会频繁失败和重试，这样同样很影响性能，导致 CPU 飙升
+
+不过，大量失败重试的问题也是可以解决的，像我们前面提到的 LongAdder 以空间换时间的方式就解决了这个问题
+
+### ✔️乐观锁和悲观锁各适合什么场景
+
+悲观锁多用于写比较多的情况（多写场景，竞争激烈），这样可以避免频繁失败和重试影响性能，悲观锁的开销是固定的。不过，如果乐观锁解决了频繁失败和重试这个问题的话（比如 LongAdder），也是可以考虑使用乐观锁的，要视实际情况而定。
+
+乐观锁通常多用于写较少的情况（多读场景，竞争少），这样可以避免频繁加锁影响性能。不过乐观锁主要针对的对象是单个共享变量
 
 ### ✔️如何实现乐观锁
 
@@ -335,7 +435,7 @@ synchronized 是 Java 中的一个关键字，翻译成中文是同步的意思�
 
 不过，在 Java 6 之后， synchronized 引入了大量的优化如自旋锁、适应性自旋锁、锁消除、锁粗化、偏向锁、轻量级锁等技术来减少锁操作的开销，这些优化让 synchronized 锁的效率提升了很多
 
-### 如何使用 synchronized
+### ✔️如何使用 synchronized
 
 1.修饰实例方法
 
@@ -377,7 +477,11 @@ synchronized(this) {
 }
 ```
 
-### 构造方法可以用 synchronized 修饰吗
+### ✔️构造方法可以用 synchronized 修饰吗
+
+构造方法不能使用 synchronized 关键字修饰。不过，可以在构造方法内部使用 synchronized 代码块
+
+构造方法本身是线程安全的，但如果在构造方法中涉及到共享资源的操作，就需要采取适当的同步措施来保证整个构造过程的线程安全
 
 ### ✔️synchronized 底层原理了解吗
 
@@ -424,6 +528,18 @@ volatile 关键字是线程同步的轻量级实现，所以 volatile 性能肯�
 volatile 关键字能保证数据的可见性，但不能保证数据的原子性。synchronized 关键字两者都能保证。
 
 volatile 主要用于解决变量在多个线程之间的可见性，而 synchronized 关键字解决的是多个线程之间访问资源的同步性
+
+### synchronized 和 volatile 有什么区别
+
+volatile 关键字是线程同步的轻量级实现，所以 volatile 性能肯定比 synchronized 关键字要好。但是 volatile 关键字只能用于变量而 synchronized 关键字可以修饰方法以及代码块
+
+volatile 关键字能保证数据的可见性，但不能保证原子性。synchronized 关键字两者都能保证
+
+volatile 关键字主要用于解决变量在多个线程之间的可见性，而 synchronized 关键字主要解决的是多个线程之间访问资源的同步性
+
+性能对比：
+
+
 
 ## ReentrantLock
 
