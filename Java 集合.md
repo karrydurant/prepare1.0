@@ -206,7 +206,21 @@ fail-safe 也就是安全失败的含义，目的是即使面对意外情况也�
 
 Fail-safe 思想的经典实现是并发容器 CopyOnWriteArrayList，其核心是写时复制（Copy-On-Write）：修改操作时先复制一份底层数组，在副本上完成增删后，再把数组引用切换到新数组上。迭代器因此始终基于修改前的快照遍历，不会受到并发修改的干扰，从而保证遍历过程的安全。代价是写操作需整体复制数组、开销较大，且遍历无法获取实时数据
 
-## Map
+## Queue
+
+### ✔️ArrayBlockingQueue 和 LinkedBlockingQueue 有什么区别
+
+ArrayBlockingQueue 和 LinkedBlockingQueue 是 Java 并发包中常用的两种阻塞队列实现，都是线程安全的。它们之间的区别如下：
+
+1.底层实现：ArrayBlockingQueue 基于数组实现，而 LinkedBlockingQueue 基于链表实现
+
+2.是否有界：ArrayBlockingQueue 是有界队列，必须在创建时指定容量大小。LinkedBlockingQueue 创建时可以不指定容量大小，默认是 Integer.MAX_VALUE，也就是无界的。但也可以指定队列大小，从而成为有界的。
+
+3.锁是否分离：ArrayBlockingQueue 中的锁是没有分离的，即生产和消费用的是同一个锁；LinkedBlockingQueue 中的锁是分离的，即生产用的是 putLock，消费是 takeLock，这样可以防止生产者和消费者线程之间的锁争夺
+
+4.内存占用：ArrayBlockingQueue 需要提前分配数组内存，而 LinkedBlockingQueue 则是动态分配链表节点内存。这意味着，ArrayBlockingQueue 在创建时就会占用一定的内存空间，且往往申请的内存比实际所用的内存更大，而 LinkedBlockingQueue 则是根据元素的增加而逐渐占用内存空间
+
+## ✔️Map
 
 ### ✔️HashMap 和 Hashtable 的区别
 
@@ -335,23 +349,38 @@ length = 16 时，length - 1 = 15 的二进制位是 1111
 
 这样也使得扩容机制变得简单和高效，扩容后只需检查哈希值高位的变化来决定元素的新位置，要么位置不变，要么就是移动到新位置（高位为 1，原索引位置+原容量）
 
-### HashMap 多线程操作导致死循环
+### ✔️HashMap 多线程操作导致死循环
 
-在 JDK 1.7 中，HashMap 采用 "头插法" 扩容，多线程并发扩容时可能形成环形链表，导致后续 get 操作陷入死循环、CPU 100%
+在 JDK 1.7 中，HashMap 采用 "头插法" 扩容，多线程并发扩容可能形成环形链表，后续执行 get 遍历这条环形链表就会死循环、CPU 飙升至 100%
 
 ##### 死循环是怎么产生的
 
-JDK 1.7 扩容时会调用 transfer() 方法，把旧数组上元素迁移到新数组，采用头插法，每个元素都插到新链表头部，扩容后链表顺序会反转
+JDK 1.7 扩容时调用 `transfer()` 将旧哈希表的元素迁移到新数组；头插法会把元素插到链表头部，扩容后链表元素顺序反转。
 
-并发场景演示（假设有链表 A->B）：
+transfer 核心代码：
 
-线程 1 处理到 A 时被挂起，此时 e=A，next=B
+```java
+Entry<K, V> next = e.next;
+e.next = newTable[i];   // 当前元素 e 的 next 指向新桶原来的头
+newTable[i] = e; // 更新新桶头为 e
+e = next; // 下一轮要处理的元素
+```
 
-线程 2 完成整个扩容，由于头插法，新链表变为 B->A
+举例：现有链表 A->B
 
-线程 1 恢复执行，按自己持有的 "旧引用" 继续迁移，
+线程 1 进入 transfer，正要迁移 A：e = A，next = B，时间片用完被挂起；此时它保存的还是旧链表引用
 
-### HashMap 为什么线程不安全
+线程 2 抢先完成全部扩容迁移。因为头插反转，在新数组上这条链表变成 B -> A -> null
+
+线程 1 恢复运行，继续拿着之前保存的 e=A、next=B 执行头插逻辑：
+
+e=A、next=B，执行头插后，A->B->A，已经成环
+
+e=B、next=e.next=A，将 B 插入链表头部，B->A->B
+
+e=A、next=B，将 A 插入链表头部，A->B->A
+
+### ✔️HashMap 为什么线程不安全
 
 HashMap 非线程安全，在多线程环境下对 HashMap 进行并发写操作，可能会导致两种主要问题：
 
@@ -371,7 +400,78 @@ HashMap 非线程安全，在多线程环境下对 HashMap 进行并发写操作
 
 线程 1 执行 if(++size > threshold) 判断时，假设获得 size 的值为 10，由于时间片耗尽挂起
 
+线程 2 也执行 if(++size > threshold) 判断，获得 size 的值也为 10（因为 ++size 操作不是原子的，上一个线程还没完成写回操作），并将元素插入到该桶位中，将 size 的值更新为 11
 
+随后，线程 1 获得时间片，它也将元素放入桶位中，并将 size 的值更新为 11
+
+线程 1、2 都执行了一次 put 操作，但是 size 的值只增加了 1
+
+### ✔️HashMap 常见的遍历方式
+
+##### entrySet() 遍历（同时拿 key + value）
+
+```java
+for (Map.Entry<K, V> entry : map.entrySet()) {
+    K key = entry.getKey();
+    V val = enrty.getValue();
+}
+```
+
+底层：迭代 Entry 实体，一次拿到键值对，性能最好，需要同时用到 key、value 优先选这个
+
+##### keySet() 遍历，再 get 获取值
+
+```java
+for (K key : map.keySet()) {
+    V val=map.get(key);
+}
+```
+
+适合只需要 key，或者少量取值；缺点：多一次 get 查询，数据量大的时候比 entrySet 慢
+
+##### values() 只遍历值
+
+```java
+for (V val : map.values()) {
+    
+}
+```
+
+拿不到 key
+
+##### 迭代器 Iterator（可以遍历中安全 remove）
+
+```java
+Iterator<Map.Entry<K, V>> it = map.entrySet().iterator();
+While (it.hasNext()) {
+    Map.Entry<K, V> entry = it.next();
+    // it.remove() 安全删除，不要用 map.remove
+}
+```
+
+增强 for 循环底层也是迭代器，但增强 for 里直接 map.remove 会抛 ConcurrentModificationException；想遍历过程删除，用 Iterator 的 remove()
+
+##### Java 8 + forEach Lambda
+
+```java
+map.forEach((k, v) -> {
+
+});
+```
+
+简洁，适合单纯遍历消费；不能在里面直接 remove
+
+##### 流式 Stream
+
+```java
+map.entrySet().stream().forEach(entry -> {});
+// 并行流（谨慎，HashMap 非线程安全）
+map.entrySet().parallelStream().forEach(...)
+```
+
+适合配合过滤、映射等流式操作
+
+遍历期间修改 HashMap（增删）大概率触发快速失败 ConcurrentModificationException
 
 ### ✔️ConcurrentHashMap 和 Hashtable 的区别
 
