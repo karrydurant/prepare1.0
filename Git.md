@@ -106,3 +106,24 @@ git pull：等价于 git fetch + git merge FETCH_HEAD，先拉取远程更新，
 
 git diff 是万能的 "差异查看" 命令，根据对比对象不同有多种模式：
 
+git diff：工作区 vs 暂存区（还没 add 的修改）
+
+git diff --cached / git diff --staged：暂存区 vs HEAD（已经 add 但还没 commit 的修改）
+
+git diff HEAD：工作区 vs HEAD（工作区所有未 commit 的修改，最常用）
+
+git diff main feat/a：两个分支之间的差异
+
+git diff commit1 commit2：两个 commit 之间的差异
+
+git diff main feat/a -- <file>：指定文件的差异
+
+默认对比工作区，--cached 对比暂存区
+
+### ✔️什么是 HEAD 什么是游离 HEAD（detached HEAD）
+
+HEAD 是一个特殊的指针，正常情况下指向 "当前分支的最新 commit"。更准确地说，它通常指向一个分支引用（如 refs/heads/main），然后这个分支再指向具体的 commit。
+
+游离 HEAD（detached HEAD）：当你执行 git checkout <commit-hash> 或 git checkout <tag> 时，HEAD 会直接指向一个 commit 而不是分支。这时你做的新 commit 不属于任何分支，一旦 git switch 切走，这些 commit 就可能被垃圾回收而丢失
+
+如果你在 detached HEAD 状态下做了重要修改，一定要 git switch -c new-branch 创建一个新分支把它们保存下来。
