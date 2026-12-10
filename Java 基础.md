@@ -345,12 +345,14 @@ hashCode() 的作用是获取哈希码（int 整数），也称为散列码。�
 
 hashCode() 定义在 JDK 的 Object 类中，这就意味着 Java 中的任何类都包含有 hashCode() 函数。另外需要注意的是：Object 的 hashCode() 方法是本地方法，也就是用 C 语言或 C++ 实现的。
 
+### 
+
 ### ✔️为什么重写 equals() 时必须重写 hashCode() 方法
 
 因为两个相等的对象的 hashCode 值必须是相等的。也就是说如果 equals 方法判断两个对象是相等的，那这两个对象的 hashCode 
 值也要相等。
 
-## ⭐String
+## ✔️String
 
 ### ✔️String、StringBuffer、StringBuilder 的区别
 
