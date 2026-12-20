@@ -27,3 +27,9 @@ MyBatis 会通过 JDK 动态代理为 Mapper 接口创建代理对象。调用 M
 
 运行期：
 
+调用 Mapper 代理，根据接口名和方法名找到 MappedStatement
+
+SqlSource 根据实参生成 BoundSql
+
+Executor
+
